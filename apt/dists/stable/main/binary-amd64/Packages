@@ -1,0 +1,24 @@
+Package: ermak-ai
+Version: 1.0.0
+Architecture: amd64
+Maintainer: ERMAK AI Distribution <repo@ermak.ai>
+Depends: python3 (>= 3.11), python3-venv, python3.13, python3.13-venv, python3.14, python3.14-venv, python3-fastapi, python3-uvicorn, python3-psutil, python3-sqlalchemy, python3-starlette, python3-pydantic, python3-httpx, python3-websockets, python3-multipart, python3-jinja2, nodejs (>= 18), npm, ca-certificates, git, curl, sqlite3, jq
+Filename: pool/main/e/ermak-ai/ermak-ai_1.0.0_amd64.deb
+Size: 718842672
+MD5sum: b53aae7f6338d160f7162dbbbeca3354
+SHA1: fb9ce6ecbecb0a267fff11fbb2161cc762c501d9
+SHA256: e3d259b6d383c892e3cc7162640c4459fdb6aa11d2a1cd48de1b4ef9e78ab793
+Section: devel
+Priority: optional
+Description: ЕРМАК AI — рабочее место ИБ-агента для Kali Linux
+ Полный комплект агента: память на Obsidian-графе, 22 MCP-сервера (разведка,
+ OSINT, реверс, hashcat, ViT-массло), веб-панель ERMAK NEXUS, инструменты
+ и лаунчер MiniMax Code CLI.
+ .
+ Установка полностью офлайн: все Python-зависимости собираются из
+ локального wheelhouse, без обращения к сети. Панель ERMAK NEXUS —
+ только локальная, личный контур исключён из сборки.
+ .
+ После установки: ermak — запустить сессию агента, ermak doctor —
+ диагностика, ermak uninstall — удаление.
+

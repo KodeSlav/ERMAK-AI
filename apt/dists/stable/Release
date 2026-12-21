@@ -1,0 +1,11 @@
+Origin: ERMAK AI
+Label: ERMAK AI Repository
+Suite: stable
+Codename: kali
+Architectures: amd64
+Components: main
+Description: ЕРМАК AI — рабочее место ИБ-агента для Kali Linux
+Date: Mon, 21 Dec 2026 14:39:11 +0000
+SHA256:
+ 8980d3eb4d247ef0afad5b710c181a772a2880afba15c10dfc6c2f4c7b4a27fa 994 main/binary-amd64/Packages.gz
+ 51f389d858a518c62d80d4a6b5cd4bf4b5170e1880c34fe1d9723a25b7af2a8a 1558 main/binary-amd64/Packages
