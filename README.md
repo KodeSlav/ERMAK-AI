@@ -20,6 +20,8 @@ MCP-инструментов. Рантайм — **MiniMax Code CLI** (`mcode`).
 ## Установка
 
 ```bash
+# репозиторий приватный — сначала авторизация
+gh auth setup-git
 git clone https://github.com/KodeSlav/ERMAK-AI.git
 cd ERMAK-AI
 bash install.sh
@@ -35,6 +37,32 @@ bash install.sh
 
 Флаги: `--skip-cli`, `--skip-mcp`, `--with-heavy` (тяжёлый hexstrike-ai: angr,
 mitmproxy, z3 — это сотни мегабайт и долгая сборка), `--live-probe`.
+
+## Доступ
+
+Репозиторий **приватный**: анонимный клон не проходит (GitHub отдаёт «Repository not found»).
+Доступ выдаёт владелец — нужно быть добавленным в репозиторий или иметь токен.
+
+```bash
+# 1) через gh CLI — токен лежит в ~/.config/gh, в URL не попадает (безопасно)
+gh auth login                                  # один раз
+gh auth setup-git                            # git берёт креды из gh
+git clone https://github.com/KodeSlav/ERMAK-AI.git
+
+# 2) PAT в URL — работает, но токен останется в .git/config клона
+git clone https://x-access-token:<TOKEN>@github.com/KodeSlav/ERMAK-AI.git
+#   после клона: git remote set-url origin https://github.com/KodeSlav/ERMAK-AI.git
+```
+
+### Кому нужен доступ
+
+- братва в команде: добавить в Collaborators (Settings → Collaborators) или выдать PAT;
+- машина без gh: PAT с правом repo (classic) или fine-grained с доступом к этому репо;
+- CI/сборка: токен в переменной окружения, а не в URL.
+
+### Отзыв доступа
+
+Токен отзывается на https://github.com/settings/tokens — удаление токена мгновенно рвёт и клоны, и пуши.
 
 ## Запуск
 
