@@ -1,0 +1,17 @@
+[project]
+name = "xss-scanner-mcp"
+version = "0.1.0"
+description = "MCP server for XSS vulnerability scanning with WAF bypass payloads"
+requires-python = ">=3.13"
+dependencies = [
+    "hatchling>=1.28.0",
+    "httpx>=0.28.1",
+    "mcp>=1.24.0",
+]
+
+[project.scripts]
+xss-scanner-mcp = "xss_scanner_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

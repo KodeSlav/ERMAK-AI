@@ -1,0 +1,10 @@
+# Тяжёлая цепочка Ingram (Dahua-специфика, pwn-утилиты).
+# Требует cmake + toolchain (sudo apt install cmake build-essential) —
+# unicorn 2.1.2 на python3.14 собирается из исходников. Без этого файла
+# MCP-ядро и основной сканер Ingram работают; ограничены DahuaConsole-пробы.
+# ВНИМАНИЕ: пакет `pwn==1.0` с PyPI — НЕ pwntools, не ставить (тенит модуль pwn).
+capstone==6.0.0a11
+pwn==1.0
+pwntools==4.15.0
+ropgadget==7.7
+unicorn==2.1.2

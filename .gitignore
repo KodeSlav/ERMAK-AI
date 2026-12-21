@@ -1,0 +1,40 @@
+# ЕРМАК AI — инстанс агента (MiniMax Code CLI)
+
+# секреты и рантайм
+.env
+*.env
+!config.example.toml
+secrets/
+data/secrets/
+*.key
+*.pem
+*.p12
+id_*
+
+# зависимости
+**/venv/
+**/node_modules/
+.local/node_modules/
+.config/opencode/mcp/*/node_modules/
+
+# кэш и мусор
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+
+# состояние рантайма MiniMax Code
+.minimax/
+.minimax-code/
+
+# рабочие артефакты инстанса
+archive/
+work/
+dist/
+*.deb
+*.bak
+*.broken
+*.pre-*
+
+# личное
+ermak-brain/_meta/КРЕДЫ*

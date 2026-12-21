@@ -1,0 +1,33 @@
+# Пентест-агент: Claude Agent SDK поверх MiniMax (Anthropic-совместимый адрес /anthropic/v1/messages).
+# Ключ лежит в data/secrets/minimax.key (600) и подставляется через переменную окружения.
+
+cwd: "${SCRIPT_DIR}"
+
+allowed_tools:
+  - Read
+  - Write
+  - Bash
+  - Grep
+  - Glob
+
+disallowed_tools: []
+
+mcp_servers: {}
+
+env:
+  ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic"
+  ANTHROPIC_MODEL: "MiniMax-M3"
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+  DISABLE_TELEMETRY: "1"
+  DISABLE_ERROR_REPORTING: "1"
+  DISABLE_BUG_COMMAND: "1"
+  ANTHROPIC_SMALL_FAST_MODEL: "MiniMax-M3.1-Flash"
+
+system_prompt: |
+  Ты — профессиональный инженер по тестированию на проникновение. По задаче человека проведи
+  тестирование, разбор уязвимостей, сбор информации и прочее. Действуй по шагам, выдавай ясный
+  воспроизводимый результат. Работай только в рамках авторизованного периметра.
+
+setting_sources:
+  - user
+  - project

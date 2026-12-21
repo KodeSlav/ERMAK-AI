@@ -1,0 +1,43 @@
+# Byte-code files
+*.pyc
+__pycache__/
+
+# Built artifacts
+.Python
+build/
+dist/
+develop-eggs/
+eggs/
+*.egg-info/
+*.egg/
+
+# Environments
+.env
+.venv/
+env/
+venv/
+
+# Configuration (keep examples)
+config/config.yaml
+
+# Editor/IDE-specific files
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.config.kiro
+
+# Documentation
+*.md
+!README.md
+!SECURITY.md
+!CONTRIBUTING.md
+!tests/llm/*.md
+!docs/
+!docs/*.md
+!.github/*.md
+!.github/**/*.md
+
+.claude
+
+# Addon symlinks (installed by addon repos)
+addons/

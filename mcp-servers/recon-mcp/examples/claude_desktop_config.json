@@ -1,0 +1,11 @@
+{
+  "_comment": "Drop this into your MCP client config. Replace the path with wherever you cloned the repo. RECON_MCP_LOG is optional — set it to DEBUG when you want to see which upstream calls are being made and how the retry budgets behave.",
+  "mcpServers": {
+    "recon": {
+      "command": "/absolute/path/to/recon-mcp/.venv/bin/recon-mcp",
+      "env": {
+        "RECON_MCP_LOG": "WARNING"
+      }
+    }
+  }
+}

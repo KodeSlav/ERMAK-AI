@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🪓 ЕРМАК AI · Боевой отчёт — {{ЦЕЛЬ}}</title>
+<style>
+  :root{
+    --bg:#070404; --panel:#140809; --panel2:#1C0A0D; --border:#5C1F25;
+    --primary:#E8323E; --red:#FF4D4D; --accent:#FF7A70;
+    --text:#E3D2CE; --strong:#F8F1EE; --dim:#AE8B86; --muted:#6E4B47;
+    --khaki:#D4B866; --orange:#E08543; --violet:#A99AD4; --yellow:#C9C46A;
+    --grey:#B8A9A3;
+    --shadow:0 16px 50px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.6 "Segoe UI",system-ui,-apple-system,"Noto Sans",sans-serif;
+    background-image:radial-gradient(1200px 500px at 15% -10%, rgba(232,50,62,.10), transparent 60%);
+    background-repeat:no-repeat;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
+  code,pre{font-family:"JetBrains Mono",Consolas,"Courier New",monospace}
+
+  /* Шапка */
+  header.brand{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:20px;
+    background:var(--panel);border:1px solid var(--border);border-left:6px solid var(--primary);
+    border-radius:12px;padding:22px 26px;box-shadow:var(--shadow);
+  }
+  .brand-name{
+    font:700 13px/1.4 "JetBrains Mono",Consolas,monospace;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--accent);
+  }
+  header.brand h1{margin:8px 0 6px;font-size:26px;line-height:1.2;color:var(--strong);letter-spacing:.5px}
+  .meta{font-size:13px;color:var(--dim)}
+  .meta b{color:var(--text);font-weight:600}
+  .logo{font-size:44px;line-height:1;opacity:.9;filter:drop-shadow(0 0 18px rgba(232,50,62,.45))}
+
+  /* Вердикт */
+  .verdict{
+    margin:18px 0 0;padding:16px 20px;background:var(--panel2);
+    border:1px solid var(--border);border-left:4px solid var(--accent);
+    border-radius:10px;font-size:16px;line-height:1.55;
+  }
+  .verdict b{color:var(--strong)}
+
+  /* Секции */
+  h2.sec{
+    margin:40px 0 16px;padding-bottom:9px;border-bottom:1px solid var(--border);
+    font-size:19px;letter-spacing:.6px;color:var(--strong);
+  }
+  h2.sec span.n{color:var(--muted);font:400 13px/1 "JetBrains Mono",monospace;margin-left:8px}
+  .lead{color:var(--text);margin:0 0 14px;max-width:78ch}
+
+  /* Счётчики */
+  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+  .stat .box{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:16px 12px;text-align:center;box-shadow:var(--shadow);overflow-wrap:anywhere;
+  }
+  .stat .num{font:700 clamp(15px,2.1vw,24px)/1.2 "JetBrains Mono",Consolas,monospace;color:var(--strong);overflow-wrap:anywhere}
+  .stat .lbl{font-size:12px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
+
+  /* Таблицы */
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  caption{caption-side:bottom;text-align:left;color:var(--muted);font-size:12px;padding-top:8px}
+  th,td{border:1px solid var(--border);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:var(--khaki);font-weight:700;font-size:13px;letter-spacing:.05em}
+  tr:nth-child(even) td{background:rgba(232,50,62,.035)}
+  td code{background:#0B0305;border:1px solid var(--border);border-radius:5px;padding:2px 6px;color:var(--text);font-size:12.5px}
+
+  /* Ход похода */
+  ol.steps{list-style:none;margin:14px 0;padding:0;counter-reset:step}
+  ol.steps li{
+    counter-increment:step;position:relative;padding:11px 16px 11px 46px;margin-bottom:9px;
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  }
+  ol.steps li::before{
+    content:counter(step,decimal-leading-zero);position:absolute;left:14px;top:11px;
+    font:700 13px/1.5 "JetBrains Mono",Consolas,monospace;color:var(--primary);
+  }
+  .step-t{color:var(--strong);font-weight:600}
+  .step-d{color:var(--dim);font-size:13px;margin-top:3px}
+
+  /* Находки */
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--muted);
+    border-radius:10px;padding:15px 18px;margin-bottom:12px;box-shadow:var(--shadow);
+  }
+  .card-t{font-size:15.5px;font-weight:700;color:var(--strong);margin-bottom:7px}
+  .card-d{font-size:14px;color:var(--text)}
+  .card-m{font-size:12.5px;color:var(--dim);margin-top:9px;padding-top:8px;border-top:1px dashed var(--border)}
+  .card-m b{color:var(--muted);font-weight:600}
+  .sev-critical{border-left-color:var(--red)}
+  .sev-high{border-left-color:var(--orange)}
+  .sev-medium{border-left-color:var(--yellow)}
+  .sev-low{border-left-color:var(--grey)}
+  .sev-info{border-left-color:var(--violet)}
+  .critical{color:var(--red)} .high{color:var(--orange)} .medium{color:var(--yellow)}
+  .low{color:var(--grey)} .info{color:var(--violet)}
+  .severity{
+    display:inline-block;margin-right:10px;padding:3px 8px;border-radius:4px;
+    font:700 10.5px/1.35 "JetBrains Mono",Consolas,monospace;letter-spacing:.12em;
+    text-transform:uppercase;border:1px solid currentColor;background:transparent;vertical-align:2px;
+  }
+  .severity.critical{border-color:var(--red);color:var(--red)}
+  .severity.high{border-color:var(--orange);color:var(--orange)}
+  .severity.medium{border-color:var(--yellow);color:var(--yellow)}
+  .severity.low{border-color:var(--grey);color:var(--grey)}
+  .severity.info{border-color:var(--violet);color:var(--violet)}
+
+  /* Команды и задачи */
+  ul.tasks{list-style:none;margin:14px 0;padding:0}
+  ul.tasks li{
+    padding:10px 14px;margin-bottom:8px;background:var(--panel);
+    border:1px solid var(--border);border-radius:9px;font-size:14px;
+  }
+  .status{
+    display:inline-block;margin-right:10px;padding:3px 8px;border-radius:4px;
+    font:700 10.5px/1.35 "JetBrains Mono",Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;
+    border:1px solid currentColor;vertical-align:1px;
+  }
+  .status.done{color:#7BD389} .status.failed{color:var(--red)} .status.pending{color:var(--yellow)}
+  .status.progress{color:var(--violet)} .status.blocked{color:var(--orange)}
+
+  /* Доказательства */
+  ul.files{list-style:none;margin:14px 0;padding:0}
+  ul.files li{
+    padding:10px 14px;margin-bottom:8px;background:var(--panel);
+    border:1px solid var(--border);border-radius:9px;font-size:14px;
+  }
+  ul.files code{background:#0B0305;border:1px solid var(--border);border-radius:5px;padding:2px 6px;font-size:12.5px;color:var(--khaki)}
+  .files-note{color:var(--dim);font-size:13px}
+
+  /* Неопределённость */
+  ul.unknown{list-style:none;margin:14px 0;padding:0}
+  ul.unknown li{
+    padding:11px 14px 11px 36px;margin-bottom:8px;background:var(--panel);
+    border:1px solid var(--border);border-left:4px solid var(--muted);border-radius:9px;font-size:14px;
+    position:relative;
+  }
+  ul.unknown li::before{content:"🌑";position:absolute;left:12px;top:9px;font-size:14px}
+  .unknown li b{color:var(--strong)}
+
+  /* Футер */
+  footer{
+    margin-top:46px;padding-top:18px;border-top:1px solid var(--border);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    color:var(--muted);font-size:12.5px;
+  }
+  footer .sig{color:var(--accent);font-weight:700;font-family:"JetBrains Mono",Consolas,monospace}
+
+  @media (max-width:640px){
+    header.brand{flex-direction:column-reverse;gap:12px}
+    .logo{font-size:34px}
+    .wrap{padding:20px 14px 48px}
+  }
+  @media print{
+    body{background:#fff;color:#111}
+    header.brand,.card,.stat .box,ul.tasks li,ul.files li,ul.unknown li,table tr:nth-child(even) td{background:#fff}
+    .verdict{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="brand">
+    <div class="brand-left">
+      <div class="brand-name">🪓 ЕРМАК · {{ЦЕЛЬ}}</div>
+      <h1>Боевой отчёт дружины</h1>
+      <div class="meta">Дата: <b>{{ДАТА}}</b> · Скоуп: <b>{{СКОУП}}</b> · Статус: <b>{{СТАТУС}}</b></div>
+    </div>
+    <div class="logo">🪓</div>
+  </header>
+
+  <div class="verdict">
+    Готово, командир. Вердикт — <b>{{ВЕРДИКТ}}</b>
+  </div>
+
+  <h2 class="sec">🦅 Сводка</h2>
+  <div class="stat">
+    <div class="box"><div class="num">{{N_CRIT}}</div><div class="lbl">💀 critical</div></div>
+    <div class="box"><div class="num">{{N_HIGH}}</div><div class="lbl">🔥 high</div></div>
+    <div class="box"><div class="num">{{N_MEDIUM}}</div><div class="lbl">⚠️ medium</div></div>
+    <div class="box"><div class="num">{{N_LOW}}</div><div class="lbl">🔻 low</div></div>
+    <div class="box"><div class="num">{{N_INFO}}</div><div class="lbl">🔎 info</div></div>
+    <div class="box"><div class="num">{{N_TASKS_DONE}}/{{N_TASKS_TOTAL}}</div><div class="lbl">⚔️ задач сделано</div></div>
+  </div>
+  <p class="lead">{{СВОДКА_ТЕКСТ}}</p>
+
+  <h2 class="sec">📡 Карта <span class="n">surface</span></h2>
+  <table>
+    <thead>
+      <tr><th>Актив</th><th>Тип</th><th>Что там</th><th>Оценка</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>{{ХОСТ_1}}</code></td><td>{{ТИП_1}}</td><td>{{ЧТО_1}}</td><td>{{ОЦЕНКА_1}}</td></tr>
+      <tr><td><code>{{ХОСТ_2}}</code></td><td>{{ТИП_2}}</td><td>{{ЧТО_2}}</td><td>{{ОЦЕНКА_2}}</td></tr>
+      <tr><td><code>{{ХОСТ_3}}</code></td><td>{{ТИП_3}}</td><td>{{ЧТО_3}}</td><td>{{ОЦЕНКА_3}}</td></tr>
+    </tbody>
+    <caption>Пустые строки не выдумывать — если поверхность не разведана, строка удаляется целиком.</caption>
+  </table>
+
+  <h2 class="sec">🧭 Ход похода <span class="n">steps</span></h2>
+  <ol class="steps">
+    <li>
+      <div class="step-t">✅ {{ЭТАП_1}}</div>
+      <div class="step-d">{{ЭТАП_1_ПОЯСНЕНИЕ}}</div>
+    </li>
+    <li>
+      <div class="step-t">✅ {{ЭТАП_2}}</div>
+      <div class="step-d">{{ЭТАП_2_ПОЯСНЕНИЕ}}</div>
+    </li>
+    <li>
+      <div class="step-t">🔄 {{ЭТАП_3}}</div>
+      <div class="step-d">{{ЭТАП_3_ПОЯСНЕНИЕ}}</div>
+    </li>
+    <li>
+      <div class="step-t">⏳ {{ЭТАП_4}}</div>
+      <div class="step-d">{{ЭТАП_4_ПОЯСНЕНИЕ}}</div>
+    </li>
+  </ol>
+
+  <h2 class="sec">💣 Находки <span class="n">findings</span></h2>
+
+  <div class="card sev-critical">
+    <div class="card-t"><span class="severity critical">critical</span>{{НАХОДКА_1_ЗАГОЛОВОК}}</div>
+    <div class="card-d">{{НАХОДКА_1_ОПИСАНИЕ}}</div>
+    <div class="card-m"><b>Категория:</b> {{КАТЕГОРИЯ_1}} · <b>Влияние:</b> {{ВЛИЯНИЕ_1}} · <b>Проверка:</b> {{ПРОВЕРКА_1}}</div>
+  </div>
+
+  <div class="card sev-high">
+    <div class="card-t"><span class="severity high">high</span>{{НАХОДКА_2_ЗАГОЛОВОК}}</div>
+    <div class="card-d">{{НАХОДКА_2_ОПИСАНИЕ}}</div>
+    <div class="card-m"><b>Категория:</b> {{КАТЕГОРИЯ_2}} · <b>Влияние:</b> {{ВЛИЯНИЕ_2}} · <b>Проверка:</b> {{ПРОВЕРКА_2}}</div>
+  </div>
+
+  <div class="card sev-medium">
+    <div class="card-t"><span class="severity medium">medium</span>{{НАХОДКА_3_ЗАГОЛОВОК}}</div>
+    <div class="card-d">{{НАХОДКА_3_ОПИСАНИЕ}}</div>
+    <div class="card-m"><b>Категория:</b> {{КАТЕГОРИЯ_3}} · <b>Влияние:</b> {{ВЛИЯНИЕ_3}} · <b>Проверка:</b> {{ПРОВЕРКА_3}}</div>
+  </div>
+
+  <div class="card sev-low">
+    <div class="card-t"><span class="severity low">low</span>{{НАХОДКА_4_ЗАГОЛОВОК}}</div>
+    <div class="card-d">{{НАХОДКА_4_ОПИСАНИЕ}}</div>
+    <div class="card-m"><b>Категория:</b> {{КАТЕГОРИЯ_4}} · <b>Влияние:</b> {{ВЛИЯНИЕ_4}} · <b>Проверка:</b> {{ПРОВЕРКА_4}}</div>
+  </div>
+
+  <div class="card sev-info">
+    <div class="card-t"><span class="severity info">info</span>{{НАХОДКА_5_ЗАГОЛОВОК}}</div>
+    <div class="card-d">{{НАХОДКА_5_ОПИСАНИЕ}}</div>
+    <div class="card-m"><b>Категория:</b> {{КАТЕГОРИЯ_5}} · <b>Влияние:</b> {{ВЛИЯНИЕ_5}} · <b>Проверка:</b> {{ПРОВЕРКА_5}}</div>
+  </div>
+
+  <h2 class="sec">⚔️ Команды и задачи <span class="n">tasks</span></h2>
+  <ul class="tasks">
+    <li><span class="status done">done</span>{{ЗАДАЧА_1}}</li>
+    <li><span class="status progress">in progress</span>{{ЗАДАЧА_2}}</li>
+    <li><span class="status pending">pending</span>{{ЗАДАЧА_3}}</li>
+  </ul>
+  <table>
+    <thead>
+      <tr><th>Задача</th><th>Статус</th><th>Результат</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>{{ТАБ_ЗАДАЧА_1}}</td><td>{{ТАБ_СТАТУС_1}}</td><td>{{ТАБ_РЕЗУЛЬТАТ_1}}</td></tr>
+      <tr><td>{{ТАБ_ЗАДАЧА_2}}</td><td>{{ТАБ_СТАТУС_2}}</td><td>{{ТАБ_РЕЗУЛЬТАТ_2}}</td></tr>
+      <tr><td>{{ТАБ_ЗАДАЧА_3}}</td><td>{{ТАБ_СТАТУС_3}}</td><td>{{ТАБ_РЕЗУЛЬТАТ_3}}</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec">🧾 Доказательства <span class="n">evidence</span></h2>
+  <ul class="files">
+    <li><code>{{ФАЙЛ_1}}</code> — {{ФАЙЛ_1_ОПИСАНИЕ}}</li>
+    <li><code>{{ФАЙЛ_2}}</code> — {{ФАЙЛ_2_ОПИСАНИЕ}}</li>
+    <li><code>{{ФАЙЛ_3}}</code> — {{ФАЙЛ_3_ОПИСАНИЕ}}</li>
+  </ul>
+  <p class="files-note">Пути и названия файлов — заглушки. В боевом отчёте сюда кладутся реальные
+  файлы, дампы и скрины; секреты и креды — никогда.</p>
+
+  <h2 class="sec">🌑 Неопределённость <span class="n">unknowns</span></h2>
+  <ul class="unknown">
+    <li><b>{{НЕЯСНОСТЬ_1}}</b> — {{НЕЯСНОСТЬ_1_ПОЧЕМУ}}</li>
+    <li><b>{{НЕЯСНОСТЬ_2}}</b> — {{НЕЯСНОСТЬ_2_ПОЧЕМУ}}</li>
+    <li><b>{{НЕЯСНОСТЬ_3}}</b> — {{НЕЯСНОСТЬ_3_ПОЧЕМУ}}</li>
+  </ul>
+
+  <footer>
+    <div>🪓 ЕРМАК AI · {{ДАТА}} · операция «{{ОПЕРАЦИЯ}}»</div>
+    <div class="sig">{{ПОДПИСЬ}}</div>
+  </footer>
+
+</div>
+</body>
+</html>

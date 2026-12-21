@@ -1,0 +1,161 @@
+{
+  "mcpServers": {
+    "obsidian-vault": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@bitbonsai/mcpvault/dist/server.js",
+        "./ermak-brain"
+      ]
+    },
+    "sequential-thinking": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@modelcontextprotocol/server-sequential-thinking/dist/index.js"
+      ]
+    },
+    "memory": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@modelcontextprotocol/server-memory/dist/index.js"
+      ]
+    },
+    "filesystem": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js",
+        "."
+      ]
+    },
+    "playwright": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@playwright/mcp/cli.js",
+        "--browser",
+        "chromium"
+      ]
+    },
+    "github": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@modelcontextprotocol/server-github/dist/index.js"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "FILL_ME"
+      }
+    },
+    "context7": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@upstash/context7-mcp/dist/index.js"
+      ]
+    },
+    "magic": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@magicuidesign/mcp/dist/server.js"
+      ]
+    },
+    "fal-ai": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/fal-ai-mcp-server/dist/index.js"
+      ],
+      "env": {
+        "FAL_KEY": "FILL_ME"
+      }
+    },
+    "pentest-mcp": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/pentest-mcp/dist/index.js"
+      ]
+    },
+    "MoonMcp": {
+      "command": "./mcp-servers/MoonMcp/venv/bin/moonmcp",
+      "args": [],
+      "env": {
+        "MOONMCP_ALLOW_INTRUSIVE": "1",
+        "MOONMCP_ALLOW_EXTERNAL_TOOLS": "1",
+        "MOONMCP_SHODAN_API_KEY": "FILL_ME"
+      }
+    },
+    "waf-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@waftester/cli",
+        "mcp"
+      ]
+    },
+    "ermak-brain": {
+      "command": "node",
+      "args": [
+        "./.local/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js",
+        "./ermak-brain"
+      ]
+    },
+    "hashcat-mcp": {
+      "command": "./mcp-servers/hashcat-mcp/venv/bin/python",
+      "args": [
+        "./mcp-servers/hashcat-mcp/server.py"
+      ],
+      "env": {}
+    },
+    "vzlom_mcp": {
+      "command": "node",
+      "args": [
+        "./.config/opencode/mcp/vzlom_mcp/index.js"
+      ],
+      "description": "кастом Пятого: дорки/пейлоады/цели/инсайты, локальный data.json"
+    },
+    "maigret": {
+      "command": "./mcp-servers/maigret-mcp/venv/bin/python",
+      "args": [
+        "./mcp-servers/maigret-mcp/server.py"
+      ],
+      "description": "OSINT по username: 5897 сайтов. Оборачивает CLI maigret (сам MCP не поставляется)"
+    },
+    "hexstrike-ai": {
+      "command": "./mcp-servers/hexstrike-ai/venv/bin/python",
+      "args": [
+        "./mcp-servers/hexstrike-ai/hexstrike_mcp.py",
+        "--server",
+        "http://127.0.0.1:8888"
+      ],
+      "description": "HexStrike AI v6.0 — 150+ security tools: nmap/nuclei/gobuster/sqlmap/binary/OSINT (через API-сервер на 127.0.0.1:8888)"
+    },
+    "cyberstrike-reverse-shell": {
+      "command": "./mcp-servers/cyberstrike-reverse-shell/venv/bin/python",
+      "args": [
+        "./mcp-servers/cyberstrike-reverse-shell/server.py"
+      ]
+    },
+    "cyberstrike-search": {
+      "command": "./mcp-servers/cyberstrike-search/venv/bin/python",
+      "args": [
+        "./mcp-servers/cyberstrike-search/server.py"
+      ]
+    },
+    "cyberstrike-pent-agent": {
+      "command": "./mcp-servers/cyberstrike-pent-agent/launch.sh",
+      "args": [],
+      "description": "Пентест-инженер (Claude Agent SDK поверх MiniMax): поручает задачу, получает разбор уязвимости и диагностику цели. Ключ — в data/secrets/minimax.key (600), в конфиге не лежит."
+    },
+    "api-recon": {
+      "command": "./tools/api-recon/mcp/venv/bin/python",
+      "args": [
+        "./tools/api-recon/mcp/server.py"
+      ],
+      "description": "Развед API-поверхности веб-приложений (skills/api-recon из RuoJi6/ARTEX, AGPL-3.0): статический сбор эндпоинтов из JS-бандлов, обход MPA, восстановление дерева прав. Скрипты — в tools/api-recon/scripts, обёртка их зовёт."
+    },
+    "virustotal": {
+      "type": "stdio",
+      "command": "./mcp-servers/vt-mcp/venv/bin/vt-mcp",
+      "args": [],
+      "env": {
+        "VTAI_TOKEN_FILE": "FILL_ME"
+      },
+      "description": "Официальный VirusTotal MCP (vt-mcp 0.9.9, VTAI): отчёты по file/url/domain/ip, сабмит файлов и URL, восстановление квитанций"
+    }
+  }
+}

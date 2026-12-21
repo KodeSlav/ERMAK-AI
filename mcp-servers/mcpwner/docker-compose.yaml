@@ -1,0 +1,1990 @@
+services:
+  # One-shot: ensure shared volumes are owned by mcpwner (UID 1000) and writable.
+  volume-init:
+    image: alpine:3.19
+    user: "0:0"
+    volumes:
+      - workspaces:/workspaces
+      - logs:/var/log/mcpwner
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir -p /workspaces/.metadata /var/log/mcpwner
+        chown -R 1000:1000 /workspaces /var/log/mcpwner
+        chmod 1777 /workspaces
+    restart: "no"
+  mcpwner:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: mcpwner-server
+    env_file:
+      - docker/common/python.env
+    user: "1000:1000"
+    stdin_open: true
+    tty: true
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+      - logs:/var/log/mcpwner
+      - ./config/config.yaml:/app/config/config.yaml:ro
+      - ./src:/app/src:ro
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+      - /app/cache:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+      - mcpwner-recon
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+        required: false
+      codeql:
+        condition: service_healthy
+        required: false
+      linguist:
+        condition: service_healthy
+        required: false
+      bandit:
+        condition: service_healthy
+        required: false
+      gosec:
+        condition: service_healthy
+        required: false
+      brakeman:
+        condition: service_healthy
+        required: false
+      pmd:
+        condition: service_healthy
+        required: false
+      psalm:
+        condition: service_healthy
+        required: false
+      phpstan:
+        condition: service_healthy
+        required: false
+      nodejsscan:
+        condition: service_healthy
+        required: false
+      joern:
+        condition: service_healthy
+        required: false
+      yasa:
+        condition: service_healthy
+        required: false
+      opengrep:
+        condition: service_healthy
+        required: false
+      gitleaks:
+        condition: service_healthy
+        required: false
+      trufflehog:
+        condition: service_healthy
+        required: false
+      whispers:
+        condition: service_healthy
+        required: false
+      detect-secrets:
+        condition: service_healthy
+        required: false
+      hawk-scanner:
+        condition: service_healthy
+        required: false
+      osv-scanner:
+        condition: service_healthy
+        required: false
+      grype:
+        condition: service_healthy
+        required: false
+      syft:
+        condition: service_healthy
+        required: false
+      retirejs:
+        condition: service_healthy
+        required: false
+      subfinder:
+        condition: service_healthy
+        required: false
+      amass:
+        condition: service_healthy
+        required: false
+      masscan:
+        condition: service_healthy
+        required: false
+      nmap:
+        condition: service_healthy
+        required: false
+      ffuf:
+        condition: service_healthy
+        required: false
+      bbot:
+        condition: service_healthy
+        required: false
+      httpx:
+        condition: service_healthy
+        required: false
+      katana:
+        condition: service_healthy
+        required: false
+      gau:
+        condition: service_healthy
+        required: false
+      arjun:
+        condition: service_healthy
+        required: false
+      wafw00f:
+        condition: service_healthy
+        required: false
+      kiterunner:
+        condition: service_healthy
+        required: false
+      wiremock:
+        condition: service_healthy
+        required: false
+      mitmproxy:
+        condition: service_healthy
+        required: false
+      fuzzer:
+        condition: service_healthy
+        required: false
+      chromium:
+        condition: service_healthy
+        required: false
+      checkov:
+        condition: service_healthy
+        required: false
+      kics:
+        condition: service_healthy
+        required: false
+      terrascan:
+        condition: service_healthy
+        required: false
+      tfsec:
+        condition: service_healthy
+        required: false
+      hadolint:
+        condition: service_healthy
+        required: false
+      atheris:
+        condition: service_healthy
+        required: false
+      jazzer:
+        condition: service_healthy
+        required: false
+      jazzerjs:
+        condition: service_healthy
+        required: false
+      php-fuzzer:
+        condition: service_healthy
+        required: false
+      sqlmap:
+        condition: service_healthy
+        required: false
+      nosqlmap:
+        condition: service_healthy
+        required: false
+      commix:
+        condition: service_healthy
+        required: false
+      dalfox:
+        condition: service_healthy
+        required: false
+      sstimap:
+        condition: service_healthy
+        required: false
+      ssrfmap:
+        condition: service_healthy
+        required: false
+      jwt-tool:
+        condition: service_healthy
+        required: false
+      interactsh-client:
+        condition: service_healthy
+        required: false
+      poc-sandbox:
+        condition: service_healthy
+        required: false
+  codeql:
+    # Using digest for reproducibility (equivalent to latest as of 2026-01-23)
+    # To update: docker pull mcr.microsoft.com/cstsectools/codeql-container:latest
+    # and get new digest with: docker inspect mcr.microsoft.com/cstsectools/codeql-container:latest
+    build:
+      context: .
+      dockerfile: docker/codeql/Dockerfile
+    container_name: codeql-executor
+    env_file:
+      - docker/common/python.env
+    user: "1000:1000"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - mcpwner-internal
+      - mcpwner-recon   # internet: autobuild needs to resolve build dependencies
+    environment:
+      # With internet available, let CodeQL install dependencies for richer analysis 
+      - CODEQL_EXTRACTOR_JAVASCRIPT_OPTION_INSTALL_DEPENDENCIES=true
+      - LGTM_INDEX_INSTALL_DEPENDENCIES=true
+    read_only: false  # autobuild writes build artifacts / dependency caches
+    deploy:
+      resources:
+        limits:
+          memory: 8g
+          cpus: "4.0"
+        reservations:
+          memory: 1g
+    volumes:
+      - workspaces:/workspaces
+      # Local directory mounts can be added dynamically:
+      # - /path/to/local/dir:/workspaces/{workspace_id}/source:ro
+    tmpfs:
+      - /tmp:noexec,nosuid,size=2g
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8080/health\")"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+    profiles:
+      - codeql
+      - sast
+  linguist:
+    build:
+      context: .
+      dockerfile: docker/linguist/Dockerfile
+    container_name: linguist-detector
+    env_file:
+      - docker/common/python.env
+    # Run as UID 1000 to match the owner of cloned workspaces, otherwise
+    # libgit2/Rugged rejects the repo ("not owned by current user").
+    user: "1000:1000"
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces:ro
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8081/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  semgrep:
+
+    build:
+      context: .
+      dockerfile: docker/sast/semgrep/Dockerfile
+    container_name: semgrep-scanner
+    env_file:
+      - docker/common/python.env
+    environment:
+      # Internet available: use the curated Semgrep Registry ruleset ('auto')
+      # instead of the bundled offline copy. 'auto' requires metrics to be
+      # enabled (it queries the registry), so override the image's off default.
+      - SEMGREP_DEFAULT_CONFIG=auto
+      - SEMGREP_SEND_METRICS=auto
+      # This container runs as root, but GitHub clones are owned by UID 1000 (the
+      # server that cloned them). Git rejects such repos ("dubious ownership"), so
+      # `git ls-files` returns nothing — and semgrep discovers its scan targets via
+      # git, meaning it would scan 0 files and report 0 findings on every cloned
+      # repo regardless of language. Tell git to trust any repo path.
+      - GIT_CONFIG_COUNT=1
+      - GIT_CONFIG_KEY_0=safe.directory
+      - "GIT_CONFIG_VALUE_0=*"
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "2.0"
+        reservations:
+          memory: 512m
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+      - mcpwner-recon   # internet: fetch rules from the Semgrep Registry
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8082/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - semgrep
+      - sast
+  bandit:
+
+    build:
+      context: .
+      dockerfile: docker/sast/bandit/Dockerfile
+    container_name: bandit-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8083/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - bandit
+      - sast
+  gosec:
+
+    build:
+      context: .
+      dockerfile: docker/sast/gosec/Dockerfile
+    container_name: gosec-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8084/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - gosec
+      - sast
+  brakeman:
+
+    build:
+      context: .
+      dockerfile: docker/sast/brakeman/Dockerfile
+    container_name: brakeman-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8085/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - brakeman
+      - sast
+  pmd:
+
+    build:
+      context: .
+      dockerfile: docker/sast/pmd/Dockerfile
+    container_name: pmd-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8086/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - pmd
+      - sast
+  psalm:
+
+    build:
+      context: .
+      dockerfile: docker/sast/psalm/Dockerfile
+    container_name: psalm-scanner
+    env_file:
+      - docker/common/python.env
+    user: "1000:1000"
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8087/health\")"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - psalm
+      - sast
+  phpstan:
+
+    build:
+      context: .
+      dockerfile: docker/sast/phpstan/Dockerfile
+    container_name: phpstan-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8097/health\")"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - phpstan
+      - sast
+  nodejsscan:
+
+    build:
+      context: .
+      dockerfile: docker/sast/nodejsscan/Dockerfile
+    container_name: nodejsscan-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8088/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - nodejsscan
+      - sast
+  joern:
+
+    build:
+      context: .
+      dockerfile: docker/sast/joern/Dockerfile
+    container_name: joern-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+          cpus: "2.0"
+        reservations:
+          memory: 512m
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:exec,size=2g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8089/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    profiles:
+      - joern
+      - sast
+  yasa:
+
+    build:
+      context: .
+      dockerfile: docker/sast/yasa/Dockerfile
+    container_name: yasa-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=2g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8095/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - yasa
+      - sast
+  opengrep:
+
+    build:
+      context: .
+      dockerfile: docker/sast/opengrep/Dockerfile
+    container_name: opengrep-scanner
+    env_file:
+      - docker/common/python.env
+    environment:
+      # Internet available: use the curated registry ruleset ('auto').
+      - OPENGREP_DEFAULT_CONFIG=auto
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=2g
+    networks:
+      - mcpwner-internal
+      - mcpwner-recon   # internet: fetch rules from the registry
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8096/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - opengrep
+      - sast
+  gitleaks:
+
+    build:
+      context: .
+      dockerfile: docker/secrets/gitleaks/Dockerfile
+    container_name: gitleaks-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8090/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - gitleaks
+      - secrets
+  trufflehog:
+
+    build:
+      context: .
+      dockerfile: docker/secrets/trufflehog/Dockerfile
+    container_name: trufflehog-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8091/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - trufflehog
+      - secrets
+  whispers:
+
+    build:
+      context: .
+      dockerfile: docker/secrets/whispers/Dockerfile
+    container_name: whispers-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8092/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - whispers
+      - secrets
+  detect-secrets:
+
+    build:
+      context: .
+      dockerfile: docker/secrets/detect_secrets/Dockerfile
+    container_name: detect-secrets-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8093/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - detect-secrets
+      - secrets
+  hawk-scanner:
+
+    build:
+      context: .
+      dockerfile: docker/secrets/hawk_scanner/Dockerfile
+    container_name: hawk-scanner-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8094/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - hawk-scanner
+      - secrets
+  osv-scanner:
+
+    build:
+      context: .
+      dockerfile: docker/sca/osv-scanner/Dockerfile
+    container_name: osv-scanner-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8100/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - osv-scanner
+      - sca
+  grype:
+
+    build:
+      context: .
+      dockerfile: docker/sca/grype/Dockerfile
+    container_name: grype-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8101/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - grype
+      - sca
+  syft:
+
+    build:
+      context: .
+      dockerfile: docker/sca/syft/Dockerfile
+    container_name: syft-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8102/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - syft
+      - sca
+  retirejs:
+
+    build:
+      context: .
+      dockerfile: docker/sca/retirejs/Dockerfile
+    container_name: retirejs-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8104/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - retirejs
+      - sca
+  subfinder:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/subfinder/Dockerfile
+    container_name: subfinder-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8110/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - subfinder
+      - reconnaissance
+  amass:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/amass/Dockerfile
+    container_name: amass-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8111/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - amass
+      - reconnaissance
+  masscan:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/masscan/Dockerfile
+    container_name: masscan-scanner
+    env_file:
+      - docker/common/python.env
+    user: "0:0"  # Run as root (required for raw socket access)
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8117/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+    profiles:
+      - masscan
+      - reconnaissance
+  nmap:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/nmap/Dockerfile
+    container_name: nmap-scanner
+    env_file:
+      - docker/common/python.env
+    user: "0:0"  # Run as root (required for some scan types)
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8116/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - nmap
+      - reconnaissance
+  ffuf:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/ffuf/Dockerfile
+    container_name: ffuf-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8114/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - ffuf
+      - reconnaissance
+  bbot:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/bbot/Dockerfile
+    container_name: bbot-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "2.0"
+        reservations:
+          memory: 512m
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8118/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - bbot
+      - reconnaissance
+  httpx:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/httpx/Dockerfile
+    container_name: httpx-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8112/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - httpx
+      - reconnaissance
+  katana:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/katana/Dockerfile
+    container_name: katana-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8113/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - katana
+      - reconnaissance
+  gau:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/gau/Dockerfile
+    container_name: gau-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8115/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - gau
+      - reconnaissance
+  arjun:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/arjun/Dockerfile
+    container_name: arjun-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8119/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - arjun
+      - reconnaissance
+  wafw00f:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/wafw00f/Dockerfile
+    container_name: wafw00f-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8120/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - wafw00f
+      - reconnaissance
+  kiterunner:
+
+    build:
+      context: .
+      dockerfile: docker/reconnaissance/kiterunner/Dockerfile
+    container_name: kiterunner-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8121/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - kiterunner
+      - reconnaissance
+  wiremock:
+
+    build:
+      context: .
+      dockerfile: docker/utilities/wiremock/Dockerfile
+    container_name: wiremock-service
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8130/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 25s
+    profiles:
+      - wiremock
+      - dast
+      - poc
+
+  mitmproxy:
+
+    build:
+      context: .
+      dockerfile: docker/utilities/mitmproxy/Dockerfile
+    container_name: mitmproxy-service
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-recon   # internet: intercepts traffic to external targets
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8131/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - mitmproxy
+      - dast
+      - poc
+
+  fuzzer:
+
+    build:
+      context: .
+      dockerfile: docker/utilities/fuzzer/Dockerfile
+    container_name: fuzzer-service
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-recon   # internet: fuzzes external targets
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8132/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - fuzzer
+      - dast
+      - poc
+
+  chromium:
+
+    build:
+      context: .
+      dockerfile: docker/utilities/chromium/Dockerfile
+    container_name: chromium-service
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_ADMIN   # required for Chromium sandbox
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "2.0"
+        reservations:
+          memory: 512m
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:exec,size=1g   # Chromium needs exec in /tmp
+      - /dev/shm:exec,size=512m
+    networks:
+      - mcpwner-recon   # internet: browses external websites
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8133/health\")"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    profiles:
+      - chromium
+      - dast
+      - poc
+
+  # --- Infrastructure & IaC Security ---
+  # IaC scanners analyze static infrastructure definitions, so they run on the
+  # internet-free internal network like the other static-analysis tools.
+
+  checkov:
+
+    build:
+      context: .
+      dockerfile: docker/iac/checkov/Dockerfile
+    container_name: checkov-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8140/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    profiles:
+      - checkov
+      - iac
+  kics:
+
+    build:
+      context: .
+      dockerfile: docker/iac/kics/Dockerfile
+    container_name: kics-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8141/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - kics
+      - iac
+  terrascan:
+
+    build:
+      context: .
+      dockerfile: docker/iac/terrascan/Dockerfile
+    container_name: terrascan-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+      - mcpwner-recon   # internet: Terrascan resolves Terraform provider schemas from registry.terraform.io
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8142/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - terrascan
+      - iac
+  tfsec:
+
+    build:
+      context: .
+      dockerfile: docker/iac/tfsec/Dockerfile
+    container_name: tfsec-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8143/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - tfsec
+      - iac
+  hadolint:
+
+    build:
+      context: .
+      dockerfile: docker/iac/hadolint/Dockerfile
+    container_name: hadolint-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8144/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    profiles:
+      - hadolint
+      - iac
+
+  # ---- Source Fuzzing (white-box, coverage-guided fuzzers) ----
+  atheris:
+
+    build:
+      context: .
+      dockerfile: docker/fuzzing/atheris/Dockerfile
+    container_name: atheris-fuzzer
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8150/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - atheris
+      - fuzzing
+  jazzer:
+
+    build:
+      context: .
+      dockerfile: docker/fuzzing/jazzer/Dockerfile
+    container_name: jazzer-fuzzer
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8151/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - jazzer
+      - fuzzing
+  jazzerjs:
+
+    build:
+      context: .
+      dockerfile: docker/fuzzing/jazzerjs/Dockerfile
+    container_name: jazzerjs-fuzzer
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8152/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - jazzerjs
+      - fuzzing
+  php-fuzzer:
+
+    build:
+      context: .
+      dockerfile: docker/fuzzing/php_fuzzer/Dockerfile
+    container_name: php-fuzzer
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    networks:
+      - mcpwner-internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8153/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - php-fuzzer
+      - fuzzing
+  sqlmap:
+
+    build:
+      context: .
+      dockerfile: docker/dast/sqlmap/Dockerfile
+    container_name: sqlmap-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8160/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - sqlmap
+      - dast
+  nosqlmap:
+
+    build:
+      context: .
+      dockerfile: docker/dast/nosqlmap/Dockerfile
+    container_name: nosqlmap-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8161/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - nosqlmap
+      - dast
+  commix:
+
+    build:
+      context: .
+      dockerfile: docker/dast/commix/Dockerfile
+    container_name: commix-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8162/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - commix
+      - dast
+  dalfox:
+
+    build:
+      context: .
+      dockerfile: docker/dast/dalfox/Dockerfile
+    container_name: dalfox-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8163/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - dalfox
+      - dast
+  sstimap:
+
+    build:
+      context: .
+      dockerfile: docker/dast/sstimap/Dockerfile
+    container_name: sstimap-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8164/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - sstimap
+      - dast
+  ssrfmap:
+
+    build:
+      context: .
+      dockerfile: docker/dast/ssrfmap/Dockerfile
+    container_name: ssrfmap-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8165/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - ssrfmap
+      - dast
+  jwt-tool:
+
+    build:
+      context: .
+      dockerfile: docker/dast/jwt_tool/Dockerfile
+    container_name: jwt-tool-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8166/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    profiles:
+      - jwt-tool
+      - dast
+  interactsh-client:
+
+    build:
+      context: .
+      dockerfile: docker/dast/interactsh_client/Dockerfile
+    container_name: interactsh-client-scanner
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:noexec,nosuid,size=1g
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8167/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+    profiles:
+      - interactsh-client
+      - dast
+  poc-sandbox:
+
+    build:
+      context: .
+      dockerfile: docker/poc/sandbox/Dockerfile
+    container_name: poc-sandbox
+    env_file:
+      - docker/common/python.env
+    read_only: false
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:size=512m
+    networks:
+      - mcpwner-recon
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8134/health\")"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    profiles:
+      - poc-sandbox
+      - poc
+volumes:
+  workspaces:
+    driver: local
+  logs:
+    driver: local
+
+networks:
+  mcpwner-internal:
+    driver: bridge
+    internal: true          # No internet for SAST/SCA/secrets/codeql/linguist
+
+  mcpwner-recon:
+    driver: bridge
+    internal: false         # Recon tools need internet
