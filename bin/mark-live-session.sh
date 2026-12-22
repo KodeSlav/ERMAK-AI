@@ -5,10 +5,12 @@
 set -euo pipefail
 SID="${1:-}"
 if [[ -z "$SID" ]]; then
-  echo "usage: mark-live-session.sh <sessionId> [cwd]" >&2
-  exit 2
+ echo "usage: mark-live-session.sh <sessionId> [cwd]" >&2
+ exit 2
 fi
 CWD="${2:-$PWD}"
 printf '%s\n' "$SID" > /tmp/ermak-live-session.id
 printf '%s\n' "$CWD" > /tmp/ermak-live-session.cwd
-echo "🪓 живая сессия: $SID  cwd: $CWD"
+echo "🪓 живая сессия: $SID cwd: $CWD"
+if command -v curl >/dev/null 2>&1; then
+fi
