@@ -36,8 +36,12 @@
 ## ⚡ Установка
 ### Вариант 1 — apt-канал (рекомендуемый)
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/install.sh | bash -s -- --token <TOKEN>
+export TOKEN=<PAT с доступом к репозиторию>
+curl -fsSL -H "Authorization: Bearer $TOKEN" \
+ https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/install.sh \
+ | bash -s -- --token "$TOKEN"
 ```
+Репозиторий закрытый: установщик и ключ тянутся **с токеном** — анонимная загрузка не проходит.
 Установщик проверяет машину, ставит ключ репозитория в `/usr/share/keyrings/`, добавляет
 `sources.list.d`, ставит пакет `ermak-ai` и **офлайн** собирает venv'ы MCP из wheelhouse.
 Подробности — в [`apt/README.md`](apt/README.md).

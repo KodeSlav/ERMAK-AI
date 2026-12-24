@@ -11,7 +11,10 @@ apt/
 ```
 ## ⚡ Установка
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/install.sh | bash -s -- --token <TOKEN>
+export TOKEN=<PAT с доступом к репозиторию>
+curl -fsSL -H "Authorization: Bearer $TOKEN" \
+ https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/install.sh \
+ | bash -s -- --token "$TOKEN"
 ```
 Ключ репозитория нужен, потому что патчи хранятся в закрытом GitHub. Установщик:
 1. проверяет ОС, `python3`, `node`, место и права root;
@@ -22,7 +25,8 @@ curl -fsSL https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/install.
 Флаги: `--token` (обязателен) · `--repo` (другой адрес источника) · `-y` (без вопросов).
 ## 🔐 Ключ
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/ermak-ai.gpg \
+curl -fsSL -H "Authorization: Bearer $TOKEN" \
+ https://raw.githubusercontent.com/kodeslav/ermak-ai/main/apt/ermak-ai.gpg \
  | sudo tee /usr/share/keyrings/ermak-ai.gpg >/dev/null
 ```
 Отпечаток ключа проверяется по `apt/dists/stable/InRelease`.
