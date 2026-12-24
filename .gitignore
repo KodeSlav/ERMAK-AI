@@ -38,6 +38,3 @@ dist/
 
 # личное
 ermak-brain/_meta/КРЕДЫ*
-# сгенерированные файлы роевого входа
-.config/legion.env
-.config/ermak-legion-join.service

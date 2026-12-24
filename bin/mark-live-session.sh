@@ -12,5 +12,3 @@ CWD="${2:-$PWD}"
 printf '%s\n' "$SID" > /tmp/ermak-live-session.id
 printf '%s\n' "$CWD" > /tmp/ermak-live-session.cwd
 echo "🪓 живая сессия: $SID cwd: $CWD"
-if command -v curl >/dev/null 2>&1; then
-fi
