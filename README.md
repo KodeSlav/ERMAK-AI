@@ -53,7 +53,7 @@ bash install.sh
 ---
 ## 🔌 MCP-серверы
 22 сервера: 13 на node, 8 на python-venv, 1 через npx. Полная карта с типами, ключами и
-узкими местами — в [`docs/Карта MCP-серверов.md`](docs/Карта%20MCP-серверов.md).
+узкими местами — в [`docs/Карта MCP-серверов.md`](<docs/Карта MCP-серверов.md>).
 | Группа | Серверы |
 |---|---|
 | 🧠 память и рассуждение | `obsidian-vault`, `ermak-brain`, `memory`, `sequential-thinking`, `filesystem` |
